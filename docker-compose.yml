@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  canaryguard-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: canaryguard_dashboard
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/backend/data
+    restart: always
+    environment:
+      - PYTHONUNBUFFERED=1
+
+  opencanary:
+    image: thinkst/opencanary:latest
+    container_name: opencanary_daemon
+    network_mode: "host"
+    volumes:
+      - ./config/opencanary.conf:/etc/opencanaryd/opencanary.conf
+    restart: always
+    depends_on:
+      - canaryguard-dashboard
