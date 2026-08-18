@@ -1,67 +1,38 @@
-# CanaryGuard 🛡️ - Full-Stack OpenCanary Honeypot & SOC Dashboard
+# CanaryGuard - OpenCanary Honeypot & SOC Dashboard
 
-CanaryGuard is a modern, full-stack **Honeypot Management System & SOC Security Dashboard** powered by [OpenCanary](https://github.com/thinkst/opencanary), FastAPI, WebSockets, and a responsive Cyber-Dark UI.
+CanaryGuard is a honeypot management system and SOC security dashboard built on top of OpenCanary, FastAPI, WebSockets, and a custom web dashboard interface.
 
-It functions as an internal network tripwire—simulating decoy services (SSH, FTP, HTTP, SMB, MySQL, RDP) to lure attackers and broadcast high-fidelity, real-time security alerts over WebSockets.
+It acts as an internal network tripwire by simulating decoy services (SSH, FTP, HTTP, SMB, MySQL, RDP) to catch unauthorized access attempts and stream live security events over WebSockets.
 
----
+## Features
 
-## ✨ Features
+- Real-time SOC dashboard displaying intercepted attack counts, active decoy nodes, critical threat alerts, and unique attacker IPs.
+- Live attack event feed powered by WebSockets.
+- Interactive velocity line chart and protocol distribution doughnut chart using Chart.js.
+- Honeypot service toggles to enable or disable decoy services on demand.
+- Integrated attack simulator for testing event streams and analytics offline.
+- Filterable log inspector supporting search queries, risk level filters, and CSV export.
+- Docker and Docker Compose support for containerized deployment.
 
-- **📊 Live SOC Command Dashboard**: Real-time metric cards, active decoy node indicators, critical threat tallies, and unique attacker IP counters.
-- **⚡ Real-Time WebSocket Attack Stream**: Incoming honeypot alerts are pushed instantly to connected browser clients without page reloads.
-- **📈 Interactive Visual Analytics**: Real-Time Attack Velocity line charts and Protocol Distribution doughnut charts (Chart.js).
-- **🎛️ Honeypot Decoy Service Manager**: Dynamically toggle and inspect simulated services (SSH, FTP, HTTP, SMB, MySQL, RDP).
-- **🧪 Built-in Attack Simulator**: One-click attack generator for testing dashboard analytics and alert flows offline.
-- **🔍 Searchable Log Inspector & Export**: Multi-criteria event filtering by protocol, risk severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), search queries, and CSV export.
-- **🐳 Container Ready**: Includes `Dockerfile` and `docker-compose.yml` for single-command deployment.
+## Architecture
 
----
+1. **Traffic & Attackers**: Connects to simulated honeypot ports (SSH 22, HTTP 80, FTP 21, SMB 445, MySQL 3306, RDP 3389).
+2. **OpenCanary Daemon**: Emulates decoy network services and generates JSON security event logs.
+3. **FastAPI Collector**: Parses incoming log data, enriches events with risk levels and geolocation info, saves records to SQLite, and broadcasts events over WebSockets.
+4. **Web Dashboard**: Single-page web client receiving live WebSocket feeds, rendering metrics, protocol charts, and searchable log history.
 
-## 🏗️ Architecture
+## Getting Started
 
-```
- ┌─────────────────────────────────────────────────────────────┐
- │                      Attacker / Traffic                     │
- └──────────────────────────────┬──────────────────────────────┘
-                                │ Attacks (SSH, HTTP, FTP, SMB...)
-                                ▼
- ┌─────────────────────────────────────────────────────────────┐
- │             OpenCanary Honeypot Daemon (Decoys)            │
- └──────────────────────────────┬──────────────────────────────┘
-                                │ JSON / Syslog Events
-                                ▼
- ┌─────────────────────────────────────────────────────────────┐
- │         FastAPI Backend Collector & Log Correlator          │
- │  - Log Ingestion Engine       - SQLite Database (SQLAlchemy) │
- │  - Real-Time WebSocket Server - Risk Score & Geolocation     │
- │  - Honeypot Attack Simulator                                │
- └──────────────────────────────┬──────────────────────────────┘
-                                │ REST API + WebSockets
-                                ▼
- ┌─────────────────────────────────────────────────────────────┐
- │       CanaryGuard Web Dashboard (SOC / SIEM Interface)      │
- │  - Real-Time Attack Feed      - Interactive Analytics       │
- │  - Node & Service Manager     - Log Viewer & Export (CSV)   │
- └─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🚀 Quick Start
-
-### Option 1: Native Python
+### Option 1: Python Launcher
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/YOUR_USERNAME/opencanary-honeypot-system.git
+git clone https://github.com/Auwhwheih77/opencanary-honeypot-system.git
 cd opencanary-honeypot-system
 
-# 2. Run the master launcher
 python run_system.py
 ```
 
-The master launcher automatically installs dependencies, seeds demo database events, starts the FastAPI server at `http://127.0.0.1:8000`, and opens the dashboard in your default browser.
+The launcher installs missing dependencies, seeds initial database events, starts the FastAPI server on `http://127.0.0.1:8000`, and opens the dashboard in your default browser.
 
 ### Option 2: Docker Compose
 
@@ -69,11 +40,9 @@ The master launcher automatically installs dependencies, seeds demo database eve
 docker-compose up -d
 ```
 
-Access the dashboard at `http://localhost:8000`.
+Open `http://localhost:8000` to view the dashboard.
 
----
-
-## 📂 Project Structure
+## Project Structure
 
 ```text
 opencanary-honeypot-system/
@@ -88,7 +57,7 @@ opencanary-honeypot-system/
 │   └── requirements.txt
 ├── frontend/
 │   ├── index.html           # SOC Dashboard SPA
-│   ├── styles.css           # Cyber Dark Theme styling
+│   ├── styles.css           # Custom dark theme
 │   └── app.js               # WebSocket client & Chart.js logic
 ├── config/
 │   └── opencanary.conf      # OpenCanary configuration template
@@ -97,8 +66,6 @@ opencanary-honeypot-system/
 └── run_system.py            # Master launcher script
 ```
 
----
+## License
 
-## 🛡️ License
-
-MIT License. Developed for cybersecurity research, threat detection, and honeypot demonstration purposes.
+MIT License
