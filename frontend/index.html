@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CanaryGuard | Honeypot SOC Command Center</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            base: '#0a0e17',
+                            card: '#111827',
+                            border: '#1f2937'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="bg-dark-base text-gray-100 min-h-screen">
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-gray-800 bg-dark-card/90 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                    <i class="fa-solid fa-shield-cat text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide text-white flex items-center gap-2">
+                        CANARYGUARD <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/40">OPENCANARY SOC</span>
+                    </h1>
+                    <p class="text-xs text-gray-400">Low-Interaction Decoy & Threat Intelligence Center</p>
+                </div>
+            </div>
+
+            <!-- Header Controls & Live WebSocket Indicator -->
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="ws-status" class="font-medium">WebSocket: Connected</span>
+                </div>
+
+                <button id="btn-simulate" onclick="triggerSimulation()" class="px-4 py-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-lg text-sm font-semibold shadow-lg shadow-cyan-900/30 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-bolt"></i> Simulate Attacks
+                </button>
+
+                <button onclick="exportLogsCSV()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 rounded-lg text-sm font-medium flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-download text-xs"></i> Export CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Metrics Overview Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Total Attacks Card -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Total Attacks Intercepted</p>
+                        <h3 id="metric-total-attacks" class="text-3xl font-extrabold text-white mt-1 code-font">0</h3>
+                    </div>
+                    <div class="p-3 bg-rose-500/10 text-rose-400 rounded-lg border border-rose-500/20">
+                        <i class="fa-solid fa-burst text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 text-xs text-gray-400 flex items-center gap-1">
+                    <span class="text-emerald-400 font-semibold flex items-center gap-0.5"><i class="fa-solid fa-arrow-up"></i> Live</span>
+                    <span>Real-time honeypot traps</span>
+                </div>
+            </div>
+
+            <!-- Active Nodes Card -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Active Decoy Nodes</p>
+                        <h3 id="metric-active-nodes" class="text-3xl font-extrabold text-emerald-400 mt-1 code-font">1</h3>
+                    </div>
+                    <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-lg border border-emerald-500/20">
+                        <i class="fa-solid fa-server text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 text-xs text-gray-400 flex items-center gap-1">
+                    <span id="metric-node-status" class="text-emerald-400 font-semibold">100% Operational</span>
+                </div>
+            </div>
+
+            <!-- Critical Threats Card -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">High / Critical Threats</p>
+                        <h3 id="metric-critical-threats" class="text-3xl font-extrabold text-amber-400 mt-1 code-font">0</h3>
+                    </div>
+                    <div class="p-3 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20">
+                        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 text-xs text-gray-400">Requires SOC Attention</div>
+            </div>
+
+            <!-- Unique Attackers Card -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Unique Attacker IPs</p>
+                        <h3 id="metric-unique-attackers" class="text-3xl font-extrabold text-cyan-400 mt-1 code-font">0</h3>
+                    </div>
+                    <div class="p-3 bg-cyan-500/10 text-cyan-400 rounded-lg border border-cyan-500/20">
+                        <i class="fa-solid fa-user-ninja text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 text-xs text-gray-400">Global IP Geolocation Tracked</div>
+            </div>
+        </div>
+
+        <!-- Visual Analytics Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Line Chart: Real-Time Attack Trend -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800 lg:col-span-2 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-cyan-400"></i> Real-Time Attack Velocity
+                    </h2>
+                    <span class="text-xs px-2 py-0.5 bg-gray-800 text-gray-400 rounded">Live Feed</span>
+                </div>
+                <div class="relative h-64 w-full">
+                    <canvas id="chart-trend"></canvas>
+                </div>
+            </div>
+
+            <!-- Doughnut Chart: Protocol Distribution -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-cyan-400"></i> Protocol Distribution
+                    </h2>
+                </div>
+                <div class="relative h-64 w-full flex items-center justify-center">
+                    <canvas id="chart-protocol"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Management & Top Attacker Intelligence Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Honeypot Services Manager -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800 lg:col-span-2">
+                <div class="flex items-center justify-between mb-4 border-b border-gray-800 pb-3">
+                    <div>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-cyan-400"></i> Honeypot Decoy Service Manager
+                        </h2>
+                        <p class="text-xs text-gray-400">Enable or disable decoy services simulated by OpenCanary</p>
+                    </div>
+                </div>
+
+                <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Dynamic Service Cards loaded via JS -->
+                </div>
+            </div>
+
+            <!-- Top Attacker IPs Panel -->
+            <div class="glass-card p-5 rounded-xl border border-gray-800 flex flex-col">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-gray-200 mb-4 border-b border-gray-800 pb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-globe text-cyan-400"></i> Top Attacker IPs & Geolocation
+                </h2>
+                <div id="top-attackers-list" class="space-y-3 flex-1 overflow-y-auto max-h-64 pr-1">
+                    <!-- Dynamic Top Attackers loaded via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Attack Log Inspector Table -->
+        <div class="glass-card rounded-xl border border-gray-800 overflow-hidden">
+            <div class="p-5 border-b border-gray-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-cyan-400"></i> Live Attack Event Stream & Log Inspector
+                    </h2>
+                    <p class="text-xs text-gray-400">Real-time incoming events via WebSocket and database historical archives</p>
+                </div>
+
+                <!-- Filters -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Service Filter -->
+                    <select id="filter-service" onchange="fetchAttackEvents()" class="bg-gray-900 border border-gray-700 text-xs text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500">
+                        <option value="ALL">All Services</option>
+                        <option value="SSH">SSH (Port 22)</option>
+                        <option value="HTTP">HTTP (Port 80)</option>
+                        <option value="FTP">FTP (Port 21)</option>
+                        <option value="SMB">SMB (Port 445)</option>
+                        <option value="MySQL">MySQL (Port 3306)</option>
+                        <option value="RDP">RDP (Port 3389)</option>
+                    </select>
+
+                    <!-- Risk Filter -->
+                    <select id="filter-risk" onchange="fetchAttackEvents()" class="bg-gray-900 border border-gray-700 text-xs text-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-cyan-500">
+                        <option value="ALL">All Risk Levels</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+
+                    <!-- Search Input -->
+                    <div class="relative">
+                        <input type="text" id="search-input" onkeyup="handleSearchKey(event)" placeholder="Search IP or Log..." class="bg-gray-900 border border-gray-700 text-xs text-gray-200 rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:border-cyan-500 w-48">
+                        <i class="fa-solid fa-magnifying-glass text-xs text-gray-500 absolute left-2.5 top-2.5"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-gray-300">
+                    <thead class="bg-gray-900/80 text-gray-400 uppercase tracking-wider font-semibold border-b border-gray-800">
+                        <tr>
+                            <th class="py-3 px-4">Time</th>
+                            <th class="py-3 px-4">Service / Port</th>
+                            <th class="py-3 px-4">Attacker IP</th>
+                            <th class="py-3 px-4">Location</th>
+                            <th class="py-3 px-4">Risk Level</th>
+                            <th class="py-3 px-4">Raw Attack Payload / Log</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attack-events-tbody" class="divide-y divide-gray-800/60 code-font">
+                        <!-- Dynamic Event Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 mt-12 py-4 bg-dark-card/50 text-center text-xs text-gray-500">
+        CanaryGuard Honeypot Security Suite &copy; 2026. Powered by OpenCanary & FastAPI.
+    </footer>
+
+    <!-- App JavaScript -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
