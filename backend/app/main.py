@@ -146,6 +146,26 @@ def get_system_stats(db: Session = Depends(get_db)):
 
     recent_trend = [{"time": t[0], "count": t[1]} for t in reversed(recent_trend_query)]
 
+    # Map Markers aggregation
+    map_query = db.query(
+        AttackEvent.src_ip,
+        AttackEvent.country,
+        AttackEvent.city,
+        AttackEvent.latitude,
+        AttackEvent.longitude,
+        AttackEvent.risk_level,
+        func.count(AttackEvent.id).label("count")
+    ).filter(AttackEvent.latitude != 0.0).group_by(
+        AttackEvent.src_ip, AttackEvent.country, AttackEvent.city, AttackEvent.latitude, AttackEvent.longitude, AttackEvent.risk_level
+    ).all()
+
+    map_markers = [
+        {
+            "ip": m[0], "country": m[1], "city": m[2],
+            "lat": m[3], "lng": m[4], "risk_level": m[5], "count": m[6]
+        } for m in map_query
+    ]
+
     return SystemStats(
         total_attacks=total_attacks,
         active_nodes=active_nodes,
@@ -154,7 +174,8 @@ def get_system_stats(db: Session = Depends(get_db)):
         top_ports=top_ports,
         protocol_distribution=protocol_distribution,
         top_attackers=top_attackers,
-        recent_trend=recent_trend
+        recent_trend=recent_trend,
+        map_markers=map_markers
     )
 
 @app.get("/api/events", response_model=List[AttackEventOut])
@@ -208,6 +229,8 @@ async def receive_opencanary_log(log_data: dict, db: Session = Depends(get_db)):
         "risk_level": event.risk_level,
         "country": event.country,
         "city": event.city,
+        "latitude": event.latitude,
+        "longitude": event.longitude,
         "created_at": event.created_at.strftime("%Y-%m-%d %H:%M:%S")
     }
     await manager.broadcast({"type": "NEW_ATTACK", "event": event_dict})
@@ -231,11 +254,14 @@ async def trigger_simulator(req: SimulatorRequest, db: Session = Depends(get_db)
             "risk_level": event.risk_level,
             "country": event.country,
             "city": event.city,
+            "latitude": event.latitude,
+            "longitude": event.longitude,
             "created_at": event.created_at.strftime("%Y-%m-%d %H:%M:%S")
         }
         await manager.broadcast({"type": "NEW_ATTACK", "event": event_dict})
         created_events.append(event_dict)
     return {"status": "success", "count": len(created_events)}
+
 
 @app.get("/api/export")
 def export_logs_csv(db: Session = Depends(get_db)):

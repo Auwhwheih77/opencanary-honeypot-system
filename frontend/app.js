@@ -1,16 +1,94 @@
-// Global Chart Instances
+// Global Chart & Map Instances
 let trendChart = null;
 let protocolChart = null;
 let websocket = null;
+let leafletMap = null;
+let activeMapMarkers = {};
 
 // Initialize Dashboard on Page Load
 document.addEventListener("DOMContentLoaded", () => {
     initCharts();
+    initMap();
     fetchStats();
     fetchServices();
     fetchAttackEvents();
     connectWebSocket();
 });
+
+// Initialize Leaflet Dark GeoIP Threat Map
+function initMap() {
+    const mapEl = document.getElementById("threat-map");
+    if (!mapEl) return;
+
+    // Center map on global view
+    leafletMap = L.map("threat-map", {
+        center: [20, 0],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 8,
+        zoomControl: true,
+        attributionControl: false
+    });
+
+    // Dark Mode Tile Layer
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        subdomains: ["a", "b", "c"]
+    }).addTo(leafletMap);
+}
+
+// Update Map Markers from Server Stats
+function updateMapMarkers(markersData) {
+    if (!leafletMap || !markersData) return;
+
+    markersData.forEach(m => {
+        if (m.lat && m.lng && m.lat !== 0 && m.lng !== 0) {
+            addThreatMarker(m.lat, m.lng, m.ip, m.country, m.city, m.risk_level, m.count);
+        }
+    });
+}
+
+// Add/Update Single Pulsing Threat Marker on Map
+function addThreatMarker(lat, lng, ip, country, city, riskLevel, count = 1) {
+    if (!leafletMap) return;
+
+    const markerKey = `${ip}_${lat}_${lng}`;
+
+    if (activeMapMarkers[markerKey]) {
+        // Marker exists, update popup content
+        const marker = activeMapMarkers[markerKey];
+        marker.setPopupContent(`
+            <div class="text-xs font-sans space-y-1">
+                <div class="font-bold text-rose-400 code-font flex items-center gap-1">
+                    <i class="fa-solid fa-user-ninja text-xs"></i> ${ip}
+                </div>
+                <div class="text-gray-300">${city}, ${country}</div>
+                <div class="text-[11px] text-amber-400 font-semibold">${count} Attacks Intercepted</div>
+            </div>
+        `);
+    } else {
+        // Create custom pulsing HTML marker
+        const pulseIcon = L.divIcon({
+            className: "custom-threat-icon",
+            html: `<div class="threat-marker-pulse"></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        });
+
+        const marker = L.marker([lat, lng], { icon: pulseIcon }).addTo(leafletMap);
+        marker.bindPopup(`
+            <div class="text-xs font-sans space-y-1">
+                <div class="font-bold text-rose-400 code-font flex items-center gap-1">
+                    <i class="fa-solid fa-user-ninja text-xs"></i> ${ip}
+                </div>
+                <div class="text-gray-300">${city}, ${country}</div>
+                <div class="text-[11px] text-amber-400 font-semibold">${count} Attacks Intercepted</div>
+            </div>
+        `);
+
+        activeMapMarkers[markerKey] = marker;
+    }
+}
 
 // Setup WebSocket Connection
 function connectWebSocket() {
@@ -65,7 +143,12 @@ function handleNewAttackEvent(evt) {
         }
     }
 
-    // 2. Refresh stats and charts
+    // 2. Add marker to GeoIP Threat Map if lat/lng present
+    if (evt.latitude && evt.longitude && evt.latitude !== 0 && evt.longitude !== 0) {
+        addThreatMarker(evt.latitude, evt.longitude, evt.src_ip, evt.country, evt.city, evt.risk_level);
+    }
+
+    // 3. Refresh stats and charts
     fetchStats();
 }
 
@@ -122,6 +205,11 @@ async function fetchStats() {
         // Update Charts
         updateTrendChart(stats.recent_trend);
         updateProtocolChart(stats.protocol_distribution);
+
+        // Update Map Markers
+        if (stats.map_markers) {
+            updateMapMarkers(stats.map_markers);
+        }
 
         // Update Top Attackers
         renderTopAttackers(stats.top_attackers);

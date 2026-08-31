@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, Text
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, Text, Float
 from .database import Base
 
 class AttackEvent(Base):
@@ -16,6 +16,8 @@ class AttackEvent(Base):
     risk_level = Column(String, default="MEDIUM")  # LOW, MEDIUM, HIGH, CRITICAL
     country = Column(String, default="Unknown")
     city = Column(String, default="Unknown")
+    latitude = Column(Float, default=0.0)
+    longitude = Column(Float, default=0.0)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
 
 class HoneypotNode(Base):

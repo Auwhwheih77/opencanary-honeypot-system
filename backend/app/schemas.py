@@ -13,6 +13,8 @@ class AttackEventCreate(BaseModel):
     risk_level: Optional[str] = "MEDIUM"
     country: Optional[str] = "Unknown"
     city: Optional[str] = "Unknown"
+    latitude: Optional[float] = 0.0
+    longitude: Optional[float] = 0.0
 
 class AttackEventOut(BaseModel):
     id: int
@@ -26,6 +28,8 @@ class AttackEventOut(BaseModel):
     risk_level: str
     country: str
     city: str
+    latitude: Optional[float] = 0.0
+    longitude: Optional[float] = 0.0
     created_at: datetime
 
     class Config:
@@ -54,6 +58,7 @@ class SystemStats(BaseModel):
     protocol_distribution: List[Dict[str, Any]]
     top_attackers: List[Dict[str, Any]]
     recent_trend: List[Dict[str, Any]]
+    map_markers: List[Dict[str, Any]]
 
 class SimulatorRequest(BaseModel):
     count: Optional[int] = 5

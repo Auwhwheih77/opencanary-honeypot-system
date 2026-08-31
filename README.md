@@ -7,12 +7,14 @@ It acts as an internal network tripwire by simulating decoy services (SSH, FTP, 
 ## Features
 
 - Real-time SOC dashboard displaying intercepted attack counts, active decoy nodes, critical threat alerts, and unique attacker IPs.
+- Live GeoIP Threat Map visualizing global attack coordinates with pulsing indicators.
 - Live attack event feed powered by WebSockets.
 - Interactive velocity line chart and protocol distribution doughnut chart using Chart.js.
 - Honeypot service toggles to enable or disable decoy services on demand.
 - Integrated attack simulator for testing event streams and analytics offline.
 - Filterable log inspector supporting search queries, risk level filters, and CSV export.
 - Docker and Docker Compose support for containerized deployment.
+
 
 ## Architecture
 

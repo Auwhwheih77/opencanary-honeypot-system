@@ -75,18 +75,18 @@ ATTACK_SCENARIOS = [
     }
 ]
 
-# Sample realistic attacker IP pools with country/city metadata
+# Sample realistic attacker IP pools with country/city and lat/lng metadata
 ATTACKER_IPS = [
-    {"ip": "185.220.101.5", "country": "Germany", "city": "Frankfurt"},
-    {"ip": "194.26.29.112", "country": "Russia", "city": "Moscow"},
-    {"ip": "45.155.205.233", "country": "Netherlands", "city": "Amsterdam"},
-    {"ip": "103.152.220.18", "country": "China", "city": "Beijing"},
-    {"ip": "198.51.100.44", "country": "United States", "city": "Ashburn"},
-    {"ip": "91.240.118.172", "country": "Ukraine", "city": "Kyiv"},
-    {"ip": "185.156.177.20", "country": "France", "city": "Paris"},
-    {"ip": "118.193.39.10", "country": "Japan", "city": "Tokyo"},
-    {"ip": "190.217.15.8", "country": "Brazil", "city": "São Paulo"},
-    {"ip": "41.203.78.2", "country": "Egypt", "city": "Cairo"}
+    {"ip": "185.220.101.5", "country": "Germany", "city": "Frankfurt", "lat": 50.1109, "lng": 8.6821},
+    {"ip": "194.26.29.112", "country": "Russia", "city": "Moscow", "lat": 55.7558, "lng": 37.6173},
+    {"ip": "45.155.205.233", "country": "Netherlands", "city": "Amsterdam", "lat": 52.3676, "lng": 4.9041},
+    {"ip": "103.152.220.18", "country": "China", "city": "Beijing", "lat": 39.9042, "lng": 116.4074},
+    {"ip": "198.51.100.44", "country": "United States", "city": "Ashburn", "lat": 39.0438, "lng": -77.4874},
+    {"ip": "91.240.118.172", "country": "Ukraine", "city": "Kyiv", "lat": 50.4501, "lng": 30.5234},
+    {"ip": "185.156.177.20", "country": "France", "city": "Paris", "lat": 48.8566, "lng": 2.3522},
+    {"ip": "118.193.39.10", "country": "Japan", "city": "Tokyo", "lat": 35.6762, "lng": 139.6503},
+    {"ip": "190.217.15.8", "country": "Brazil", "city": "São Paulo", "lat": -23.5505, "lng": -46.6333},
+    {"ip": "41.203.78.2", "country": "Egypt", "city": "Cairo", "lat": 30.0444, "lng": 31.2357}
 ]
 
 def generate_simulated_attack(db: Session, attack_type: str = "random") -> AttackEvent:
@@ -112,6 +112,8 @@ def generate_simulated_attack(db: Session, attack_type: str = "random") -> Attac
         risk_level=scenario["risk_level"],
         country=attacker["country"],
         city=attacker["city"],
+        latitude=attacker["lat"],
+        longitude=attacker["lng"],
         created_at=datetime.utcnow()
     )
 

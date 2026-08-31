@@ -26,6 +26,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet.js GeoIP Threat Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Custom CSS -->
     <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -131,6 +134,20 @@
             </div>
         </div>
 
+        <!-- Live Global GeoIP Threat Map Card -->
+        <div class="glass-card p-5 rounded-xl border border-gray-800">
+            <div class="flex items-center justify-between mb-3 border-b border-gray-800 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-earth-americas text-cyan-400"></i> Live Global GeoIP Threat Map
+                    </h2>
+                    <p class="text-xs text-gray-400">Real-time geographic visualization of incoming attack vectors</p>
+                </div>
+                <span class="text-xs px-2.5 py-1 bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 rounded-full font-medium">Interactive Map</span>
+            </div>
+            <div id="threat-map" class="h-80 w-full rounded-lg border border-gray-800/80 overflow-hidden"></div>
+        </div>
+
         <!-- Visual Analytics Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Line Chart: Real-Time Attack Trend -->
@@ -138,6 +155,7 @@
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-sm font-bold uppercase tracking-wider text-gray-200 flex items-center gap-2">
                         <i class="fa-solid fa-chart-line text-cyan-400"></i> Real-Time Attack Velocity
+
                     </h2>
                     <span class="text-xs px-2 py-0.5 bg-gray-800 text-gray-400 rounded">Live Feed</span>
                 </div>
