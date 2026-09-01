@@ -4,6 +4,7 @@ let protocolChart = null;
 let websocket = null;
 let leafletMap = null;
 let activeMapMarkers = {};
+let soundAlertsEnabled = true;
 
 // Initialize Dashboard on Page Load
 document.addEventListener("DOMContentLoaded", () => {
@@ -14,6 +15,78 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchAttackEvents();
     connectWebSocket();
 });
+
+// Sound & Desktop Notification Settings
+function toggleAudioAlerts() {
+    soundAlertsEnabled = !soundAlertsEnabled;
+    const icon = document.getElementById("icon-sound");
+    const text = document.getElementById("text-sound");
+    if (soundAlertsEnabled) {
+        if (icon) icon.className = "fa-solid fa-volume-high";
+        if (text) text.innerText = "Sound: ON";
+    } else {
+        if (icon) icon.className = "fa-solid fa-volume-xmark text-rose-400";
+        if (text) text.innerText = "Sound: OFF";
+    }
+}
+
+// Web Audio API Synthesizer (Synthesizes realistic dual-tone cyber radar alarm)
+function playCyberAlarmSound() {
+    if (!soundAlertsEnabled) return;
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(880, ctx.currentTime); // A5 note
+        osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.25); // A4 note
+
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {
+        console.warn("Audio playback not permitted yet:", e);
+    }
+}
+
+// Request Browser Desktop Notifications
+function requestDesktopNotifications() {
+    if (!("Notification" in window)) {
+        alert("This browser does not support desktop notifications.");
+        return;
+    }
+    if (Notification.permission === "granted") {
+        alert("Desktop notifications are already enabled!");
+    } else {
+        Notification.requestPermission().then(permission => {
+            if (permission === "granted") {
+                new Notification("CanaryGuard SOC Alert System", {
+                    body: "Desktop notification alerts enabled successfully!",
+                    icon: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/svgs/solid/shield-cat.svg"
+                });
+            }
+        });
+    }
+}
+
+// Trigger Desktop Notification Banner
+function triggerDesktopNotification(evt) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    new Notification(`⚠️ CanaryGuard Alert: ${evt.service_name} Attack Intercepted`, {
+        body: `Attacker IP: ${evt.src_ip} (${evt.country || 'Unknown'})\nRisk Level: ${evt.risk_level}\nTarget Port: ${evt.dst_port}`,
+        tag: `attack_${evt.id}`
+    });
+}
 
 // Initialize Leaflet Dark GeoIP Threat Map
 function initMap() {
@@ -148,7 +221,13 @@ function handleNewAttackEvent(evt) {
         addThreatMarker(evt.latitude, evt.longitude, evt.src_ip, evt.country, evt.city, evt.risk_level);
     }
 
-    // 3. Refresh stats and charts
+    // 3. Play Cyber Radar Alarm Sound
+    playCyberAlarmSound();
+
+    // 4. Trigger Desktop Notification Banner
+    triggerDesktopNotification(evt);
+
+    // 5. Refresh stats and charts
     fetchStats();
 }
 
